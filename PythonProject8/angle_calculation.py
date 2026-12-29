@@ -289,8 +289,7 @@ def calculate_trunk_inclination(landmarks):
 # ==========================================
 def classify_body_position(landmarks, joint_angles):
     """
-    Classify approximate body position from landmarks + angles.
-    Returns: standing | sitting | squatting | lying_or_reclining | unknown
+    Improved classification with better handling of crossed legs and sitting.
     """
     if landmarks is None:
         return "unknown"
@@ -306,7 +305,12 @@ def classify_body_position(landmarks, joint_angles):
     avg_knee = np.mean(knee_angles) if knee_angles else None
     avg_hip = np.mean(hip_angles) if hip_angles else None
 
-    # Relative height checks (normalized y: smaller y = higher in image)
+    # Detect possible crossed legs (one knee very bent, other more open)
+    crossed_legs_possible = False
+    if left_knee is not None and right_knee is not None:
+        if (left_knee < 50 and right_knee > 90) or (right_knee < 50 and left_knee > 90):
+            crossed_legs_possible = True
+
     try:
         left_hip_pt = get_point(landmarks, P.LEFT_HIP)
         right_hip_pt = get_point(landmarks, P.RIGHT_HIP)
@@ -321,28 +325,32 @@ def classify_body_position(landmarks, joint_angles):
     except Exception:
         hip_y = knee_y = ankle_y = None
 
-    # Heuristics based on joint angles
+    # === Improved Decision Logic ===
+
+    # Strong sitting indicators
+    if crossed_legs_possible:
+        return "sitting"   # Crossed legs almost always mean sitting
+
+    if avg_hip is not None and avg_hip < 130:
+        return "sitting"
+
     if avg_knee is not None:
-        if avg_knee > 160:
+        if avg_knee > 165:
             return "standing"
-        if 90 <= avg_knee <= 140:
+        if 70 <= avg_knee <= 145:
             return "sitting"
-        if avg_knee < 90:
+        if avg_knee < 60:
+            # Very low knee angle could be deep squat OR crossed leg
+            # Prefer sitting if hips are not very low
+            if avg_hip is not None and avg_hip > 90:
+                return "sitting"
             return "squatting"
 
-    if avg_hip is not None:
-        if avg_hip > 160:
-            return "standing"
-        if avg_hip < 120:
+    # Fallback using relative heights
+    if hip_y is not None and knee_y is not None:
+        if abs(hip_y - knee_y) < 0.10:
             return "sitting"
-
-    # Fallback using relative landmark positions
-    if hip_y is not None and knee_y is not None and ankle_y is not None:
-        if abs(hip_y - knee_y) < 0.08:
-            if abs(hip_y - ankle_y) < 0.12:
-                return "lying_or_reclining"
-            return "sitting"
-        if knee_y > hip_y + 0.12:
+        if knee_y > hip_y + 0.15:
             return "standing"
 
     return "unknown"
