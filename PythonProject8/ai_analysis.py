@@ -59,52 +59,51 @@ def generate_posture_report(measurements, original_image=None):
     body_position = measurements.get("body_position", "unknown")
 
     text_prompt = f"""
-You are an AI assistant that explains human posture measurements in clear and understandable language.
+You are a careful and honest AI posture analysis assistant.
 
-The system has detected that the person is approximately in this position: **{body_position.upper()}**.
+Detected body position by the mathematical system: **{body_position.upper()}**
 
-Here are the specific problems the system found:
+Detected issues:
 {json.dumps(measurements.get("detected_issues", []), indent=2)}
 
-MEASUREMENTS:
+Full measurements:
 {json.dumps(measurements, indent=2)}
 
-Generate a detailed report with these sections:
+IMPORTANT INSTRUCTION:
+- Carefully look at the actual image.
+- If the mathematical classification (for example "Squatting") does not match what is clearly visible in the image (for example the person is sitting with crossed legs), you MUST clearly point out this discrepancy.
+- Prefer the visual reality over the automatic label when they conflict.
+- Treat this transparency as a strength of the system.
+
+Generate the report with these sections:
 
 1. OVERALL POSTURE ASSESSMENT
-   - Potentially good
-   - Potentially needs improvement
-   - Insufficient information
 
-2. DETECTED BODY POSITION
-   Clearly state the position (Standing / Sitting / Squatting / etc.)
+2. DETECTED BODY POSITION & CLASSIFICATION CONFIDENCE
+   - State what the system calculated.
+   - Clearly say if the visual evidence suggests a different position (e.g. Sitting with crossed legs instead of Squatting).
+   - Explain why this can happen (single photo limitation, crossed legs creating extreme knee angles, etc.).
 
-3. WHAT IS WRONG (MOST IMPORTANT SECTION)
-   List every detected issue in simple language.
-   Explain what body part is in wrong position and why it is a problem.
+3. WHAT IS WRONG (Most Important)
+   List the real posture problems visible and supported by measurements.
 
 4. BODY ALIGNMENT DETAILS
-   Explain the measured joint angles and alignment.
 
 5. POSITIVE OBSERVATIONS
-   Mention what looks good.
 
 6. IMPROVEMENT SUGGESTIONS
-   Give clear, practical advice to correct each wrong position.
-   Make the advice specific to the current body position ({body_position}).
+   Give practical advice based on the actual posture seen in the image.
 
 7. POSSIBLE FUTURE CONCERNS
-   What can happen if these issues continue for a long time.
 
-8. MEASUREMENT LIMITATIONS
-   Mention the limitations of using only one photo.
+8. SYSTEM TRANSPARENCY & LIMITATIONS
+   Explain that the system openly reports when mathematical classification and visual evidence do not fully match. This honesty makes the tool more reliable.
 
-IMPORTANT RULES:
-- Focus strongly on "What is Wrong".
-- Never invent problems that are not supported by the data.
-- Do not diagnose any medical condition.
-- Use simple language.
-- Write with clear headings and bullet points.
+Rules:
+- Be honest about any mismatch between numbers and the image.
+- Never invent problems.
+- Do not give medical diagnosis.
+- Use simple, clear language.
 """
 
     content = [{"type": "text", "text": text_prompt}]
